@@ -10,7 +10,7 @@ import ipaddress
 from salt.exceptions import CommandExecutionError
 
 # Enum values returned by Windows (Allow, Inbound, TCP) may be written in any case in the SLS
-_CASE_INSENSITIVE_KEYS = ('direction', 'action', 'protocol')
+_CASE_INSENSITIVE_KEYS = ('direction', 'action', 'protocol', 'program')
 
 
 def __virtual__():
@@ -97,6 +97,7 @@ def _current_to_desired(current):
         'enabled': current.get('Status') == 'Active',
         'description': _normalize_value(current.get('Description')) if current.get('Description') else None,
         'display_group': _normalize_value(current.get('DisplayGroup')),
+        'program': _normalize_value(current.get('Program')),
     }
 
 
@@ -156,6 +157,7 @@ def present(
     enabled=None,
     description=None,
     display_group=None,
+    program=None,
     **kwargs
 ):
     '''
@@ -190,6 +192,10 @@ def present(
 
     description, display_group
         Optional description and display group.
+
+    program
+        Program path the rule applies to (e.g. %ProgramFiles%\\App\\app.exe), or Any.
+        Compared case-insensitively, environment variables are not expanded.
 
     remote_address
         Can be a single string (\"Any\", \"1.2.3.4,5.6.7.8\") or a YAML list of
@@ -233,6 +239,8 @@ def present(
         explicit['description'] = description
     if display_group is not None:
         explicit['display_group'] = display_group
+    if program is not None:
+        explicit['program'] = program
     explicit.update(kwargs)
 
     desired = {}
@@ -264,7 +272,7 @@ def present(
             protocol=explicit.get('protocol', 'TCP'),
             enabled=explicit.get('enabled', True),
         )
-        for k in ('local_port', 'remote_port', 'local_address', 'remote_address', 'profile', 'description', 'display_group'):
+        for k in ('local_port', 'remote_port', 'local_address', 'remote_address', 'profile', 'description', 'display_group', 'program'):
             if explicit.get(k) is not None:
                 add_kw[k] = explicit[k]
         try:
