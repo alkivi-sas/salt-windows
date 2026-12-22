@@ -57,6 +57,21 @@ def _extract_port_value(val):
     return val
 
 
+def _normalize_port(val):
+    '''
+    Canonical form for port comparison: 'Any' or a sorted tuple of port strings.
+    Treats 1434, "1434" and [1434] as equal, and "80,443" as ["80", "443"].
+    '''
+    if val is None:
+        return None
+    if not isinstance(val, (list, tuple)):
+        val = str(val).split(',')
+    ports = tuple(sorted(str(x).strip() for x in val if str(x).strip()))
+    if not ports or ports == ('Any',):
+        return 'Any'
+    return ports
+
+
 def _normalize_remote_address(val):
     '''
     Canonical form for remote_address comparison: 'Any' or a sorted tuple of address strings.
@@ -89,8 +104,8 @@ def _current_to_desired(current):
         'direction': _normalize_value(current.get('Direction')),
         'action': _normalize_value(current.get('Action')),
         'protocol': _normalize_value(current.get('Protocol')),
-        'local_port': _normalize_value(_extract_port_value(current.get('LocalPort'))),
-        'remote_port': _normalize_value(_extract_port_value(current.get('RemotePort'))),
+        'local_port': _normalize_port(_extract_port_value(current.get('LocalPort'))),
+        'remote_port': _normalize_port(_extract_port_value(current.get('RemotePort'))),
         'local_address': _normalize_value(current.get('LocalAddress')),
         'remote_address': _normalize_remote_address(current.get('RemoteAddress')),
         'profile': _normalize_value(current.get('Profile')),
@@ -249,6 +264,8 @@ def present(
             continue
         if k == 'remote_address':
             desired[k] = _normalize_remote_address(v)
+        elif k in ('local_port', 'remote_port'):
+            desired[k] = _normalize_port(v)
         else:
             desired[k] = _normalize_value(v)
 
